@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECG Health Prediction System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn-secondary {
+            background: #f8f9fa;
+            color: #333;
+            border: 2px solid #e1e8ed;
+        }
+
+        .btn-secondary:hover {
+            background: #e9ecef;
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .result.success {
+            background: linear-gradient(135deg, #56ab2f, #a8e6cf);
+            color: white;
+        }
+
+        .result.abnormal {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+        }
+
+        .result.error {
+            background: linear-gradient(135deg, #ff416c, #ff4757);
+            color: white;
+        }
+
+        .result h3 {
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .probability-bars {
+            margin-top: 15px;
+        }
+
+        .probability-bar {
+            margin-bottom: 10px;
+        }
+
+        .probability-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: white;
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .nav-links {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .nav-links a {
+            color: #667eea;
+            text-decoration: none;
+            margin: 0 15px;
+            font-weight: 600;
+        }
+
+        .nav-links a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🫀 ECG Health Predictor</h1>
+            <p>AI-powered ECG analysis for health assessment - Designed in LNMIIT</p>
+        </div>
+
+        <div class="content">
+            <form id="ecgForm">
+                <div class="form-grid">
+                    <div>
+                        <div class="form-group">
+                            <label for="mean">Mean</label>
+                            <input type="number" id="mean" name="mean" step="0.000001" value="0.001" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="std">Standard Deviation</label>
+                            <input type="number" id="std" name="std" step="0.000001" value="0.102" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="var">Variance</label>
+                            <input type="number" id="var" name="var" step="0.000001" value="0.010" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="min">Minimum</label>
+                            <input type="number" id="min" name="min" step="0.000001" value="-0.167" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="max">Maximum</label>
+                            <input type="number" id="max" name="max" step="0.000001" value="0.539" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="range">Range</label>
+                            <input type="number" id="range" name="range" step="0.000001" value="0.707" required>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="form-group">
+                            <label for="skewness">Skewness</label>
+                            <input type="number" id="skewness" name="skewness" step="0.000001" value="2.787" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="kurtosis">Kurtosis</label>
+                            <input type="number" id="kurtosis" name="kurtosis" step="0.000001" value="10.598" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="dominant_freq">Dominant Frequency</label>
+                            <input type="number" id="dominant_freq" name="dominant_freq" step="0.1" value="2.0" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="spectral_centroid">Spectral Centroid</label>
+                            <input type="number" id="spectral_centroid" name="spectral_centroid" step="0.000001" value="4.360" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="heart_rate">Heart Rate (BPM)</label>
+                            <input type="number" id="heart_rate" name="heart_rate" step="1" value="70" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="hrv">Heart Rate Variability</label>
+                            <input type="number" id="hrv" name="hrv" step="0.1" value="0" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button type="submit" class="btn btn-primary">🔍 Predict Health Status</button>
+                    <button type="button" class="btn btn-secondary" onclick="loadSampleData()">📊 Load Sample Data</button>
+                    <button type="button" class="btn btn-secondary" onclick="clearForm()">🗑️ Clear Form</button>
+                </div>
+            </form>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing ECG data...</p>
+            </div>
+
+            <div class="result" id="result">
+                <h3 id="resultTitle"></h3>
+                <p id="resultText"></p>
+                <div class="probability-bars" id="probabilityBars"></div>
+            </div>
+
+            <div class="nav-links">
+                <a href="/stats">📈 View Dataset Statistics</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('ecgForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('result');
+            
+            loading.style.display = 'block';
+            result.style.display = 'none';
+            
+            const formData = new FormData(this);
+            
+            fetch('/predict', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                loading.style.display = 'none';
+                
+                if (data.success) {
+                    showResult(data, 'success');
+                } else {
+                    showResult({error: data.error}, 'error');
+                }
+            })
+            .catch(error => {
+                loading.style.display = 'none';
+                showResult({error: 'Network error occurred'}, 'error');
+            });
+        });
+
+        function showResult(data, type) {
+            const result = document.getElementById('result');
+            const resultTitle = document.getElementById('resultTitle');
+            const resultText = document.getElementById('resultText');
+            const probabilityBars = document.getElementById('probabilityBars');
+            
+            if (type === 'success') {
+                // Set color based on prediction result
+                const resultType = data.prediction === 'Healthy' ? 'success' : 'abnormal';
+                result.className = `result ${resultType}`;
+                result.style.display = 'block';
+                
+                resultTitle.textContent = `Prediction: ${data.prediction}`;
+                resultText.textContent = `Confidence: ${data.confidence}`;
+                
+                probabilityBars.innerHTML = `
+                    <div class="probability-bar">
+                        <div class="probability-label">
+                            <span>Healthy</span>
+                            <span>${data.probabilities.healthy}</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${data.probabilities.healthy}"></div>
+                        </div>
+                    </div>
+                    <div class="probability-bar">
+                        <div class="probability-label">
+                            <span>Abnormal</span>
+                            <span>${data.probabilities.abnormal}</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${data.probabilities.abnormal}"></div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                result.className = `result error`;
+                result.style.display = 'block';
+                resultTitle.textContent = 'Error';
+                resultText.textContent = data.error;
+                probabilityBars.innerHTML = '';
+            }
+        }
+
+        function loadSampleData() {
+            fetch('/sample_data')
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const form = document.getElementById('ecgForm');
+                    Object.keys(data.data).forEach(key => {
+                        const input = form.querySelector(`[name="${key}"]`);
+                        if (input) {
+                            input.value = data.data[key];
+                        }
+                    });
+                } else {
+                    alert('Error loading sample data: ' + data.error);
+                }
+            })
+            .catch(error => {
+                alert('Network error occurred');
+            });
+        }
+
+        function clearForm() {
+            document.getElementById('ecgForm').reset();
+            document.getElementById('result').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
